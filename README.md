@@ -1,472 +1,221 @@
 # @runplane/runplane-sdk
 
-Runplane is an execution control layer for AI systems.
+Runplane SDK is the easiest way to use Runplane Guard from code.
 
-It ensures that no protected action executes before it is evaluated and governed.
+Runplane Guard controls execution before actions run. The SDK is a thin wrapper over the Guard API. The decision system runs in the Gateway.
 
-Runplane does not execute actions.  
-Runplane decides whether actions are allowed to execute.
+## Core Concept
 
-Runplane must sit in the execution path to guarantee enforcement.
+Runplane does not execute actions. Runplane decides whether actions are allowed to execute.
 
----
+Every action is stopped and must receive a decision before it runs:
 
-# Core Principle
+| Decision | Behavior |
+|----------|----------|
+| `ALLOW` | Execution proceeds immediately |
+| `BLOCK` | Execution is stopped |
+| `REQUIRE_APPROVAL` | Execution is paused until a human approves or denies |
 
-Every protected action is intercepted before execution and must receive a decision.
+No action executes without passing through Runplane.
 
-`shield.guard()` blocks execution until Runplane returns a decision.
-
-The SDK is a thin wrapper over the Runplane Guard API:
-
-👉 https://runplane.ai/api/v1/guard
-
-All decisions are made server-side in the Gateway.
-
-The SDK forwards requests and enforces the result locally.
-
-Runplane is gateway-first.
-
-The Gateway is the enforcement boundary.
-
----
-
-# Architecture
-
-```text
-AI Agent
-   ↓
-shield.guard()
-   ↓
-Runplane Gateway
-   ↓
-ALLOW / BLOCK / REQUIRE_APPROVAL
-   ↓
-Production System
-```
-
----
-
-# Without vs With Runplane
-
-Without Runplane:
-
-```js
-await transferFunds(); // executes immediately
-```
-
-With Runplane:
-
-```js
-await shield.guard(...); // execution enforced before running
-```
-
-Runplane sits between your code and execution.
-
----
-
-# Example
-
-```ts
-await shield.guard(
-  "transfer_funds",
-  "banking-system",
-  {
-    amount: 50000,
-    toAccountId: "user_456"
-  },
-  async () => {
-    return await transferFunds();
-  }
-);
-```
-
-Possible outcomes:
-
-- ALLOW
-- BLOCK
-- REQUIRE_APPROVAL
-
----
-
-# Decision Model
-
-Runplane returns one of three decisions.
-
-## ALLOW
-
-The action is permitted and executes immediately.
-
-## BLOCK
-
-The action is prevented by policy and will not execute.
-
-## REQUIRE_APPROVAL
-
-The action is paused until a human approves or denies it.
-
-Policies evaluate:
-
-- action type
-- target system
-- runtime context
-- risk level
-
-before execution proceeds.
-
----
-
-# SDK Behavior
-
-The SDK enforces the decision returned by Runplane.
-
-## ALLOW
-
-The callback executes normally.
-
-## BLOCK
-
-The callback is not executed.
-
-The SDK throws `ShieldError` with code:
-
-```txt
-BLOCKED
-```
-
-## REQUIRE_APPROVAL
-
-The SDK pauses execution until a human decision is made.
-
-If approved:
-- the callback executes
-
-If denied:
-- the SDK throws `ShieldError` with code:
-
-```txt
-DENIED
-```
-
----
-
-# Important Concept
-
-A blocked action is not a system failure.
-
-These are valid enforcement outcomes:
-
-- `BLOCK` = policy decision
-- `DENIED` = human decision
-
-Errors only represent unexpected operational failures:
-
-- network failures
-- timeouts
-- invalid configuration
-- infrastructure issues
-
----
-
-# Why Runplane
-
-AI agents and automations can trigger real-world side effects:
-
-- transferring funds
-- deleting data
-- modifying infrastructure
-- sending messages
-- changing production systems
-
-Runplane adds a runtime execution control layer before those actions execute.
-
-Use it to:
-
-- Prevent destructive actions
-- Require human approval for risky operations
-- Enforce policies in real time
-- Add a verifiable decision layer before execution
-- Create an execution boundary around AI systems
-
----
-
-# Installation
+## Installation
 
 ```bash
 npm install @runplane/runplane-sdk
 ```
 
----
+## Quick Start
 
-# Quick Start
-
-## ESM (Recommended)
-
-Add this to `package.json`:
-
-```json
-{
-  "type": "module"
-}
-```
-
-Then create `index.js`:
-
-```js
+```typescript
 import { Shield } from "@runplane/runplane-sdk";
 
 const shield = new Shield({
   baseUrl: "https://runplane.ai",
-  apiKey: process.env.RUNPLANE_API_KEY,
+  apiKey: process.env.RUNPLANE_API_KEY!,
 });
 
-async function main() {
-  const result = await shield.guard(
-    "transfer_funds",
-    "banking-system",
-    {
-      amount: 1000,
-      toAccountId: "user_456",
-    },
-    async () => {
-      console.log("Executing transfer...");
-      return { success: true };
-    }
-  );
-
-  console.log("Result:", result);
-}
-
-main();
+// Guard an action before execution
+const result = await shield.guard(
+  "delete_record",           // action type
+  "users-database",          // target system
+  { recordId: "user_123" },  // context
+  async () => {
+    // This only runs if Runplane returns ALLOW
+    // or if approval is granted for REQUIRE_APPROVAL
+    await db.deleteUser("user_123");
+    return { deleted: true };
+  }
+);
 ```
 
----
+## What Happens
 
-## CommonJS
+### ALLOW
+The callback executes immediately. Runplane determined the action is safe.
 
-```js
-const { Shield } = require("@runplane/runplane-sdk");
+### BLOCK
+The callback never runs. A `ShieldError` is thrown with code `"BLOCKED"`.
 
-const shield = new Shield({
-  baseUrl: "https://runplane.ai",
-  apiKey: process.env.RUNPLANE_API_KEY,
-});
-```
-
----
-
-# Get Started
-
-Create an account and get an API key:
-
-👉 https://runplane.ai/auth/sign-up?mode=developer
-
-Includes free trial access and limited free usage for testing.
-
-A valid API key is required.
-
----
-
-# Set Your API Key
-
-## macOS / Linux
-
-```bash
-export RUNPLANE_API_KEY=your_api_key_here
-node index.js
-```
-
-## Windows CMD
-
-```cmd
-set RUNPLANE_API_KEY=your_api_key_here
-node index.js
-```
-
-## Windows PowerShell
-
-```powershell
-$env:RUNPLANE_API_KEY="your_api_key_here"
-node index.js
-```
-
----
-
-# What Happens When You Call guard()
-
-## ALLOW
-
-The callback executes immediately.
-
-Expected output:
-
-```txt
-Executing transfer...
-Result: { success: true }
-```
-
----
-
-## BLOCK
-
-The action is prevented by policy.
-
-The callback never executes.
-
-```js
-import { ShieldError } from "@runplane/runplane-sdk";
-
+```typescript
 try {
-  await shield.guard(
-    "transfer_funds",
-    "production",
-    {},
-    async () => {
-      // never executes
-    }
-  );
+  await shield.guard("dangerous_action", "production", {}, async () => {
+    // Never executes
+  });
 } catch (err) {
   if (err instanceof ShieldError && err.code === "BLOCKED") {
-    console.log("Action blocked by policy");
+    console.log("Action blocked:", err.message);
   }
 }
 ```
 
----
+### REQUIRE_APPROVAL
+The SDK automatically waits for human approval:
 
-## REQUIRE_APPROVAL
+1. SDK receives `approvalId` from the Guard API
+2. SDK polls `/api/v1/approvals/{approvalId}` until resolved
+3. If approved: callback executes
+4. If denied: `ShieldError` thrown with code `"DENIED"`
+5. If nobody approves before the timeout: `ShieldError` thrown with code `"TIMEOUT"` (in every fail mode)
 
-The SDK pauses execution until a human decision is made.
+## Configuration
 
-Flow:
-
-1. Action sent to Guard API
-2. Decision = `REQUIRE_APPROVAL`
-3. SDK polls approval endpoint
-4. Human approves or denies
-5. Execution continues or is prevented
-
----
-
-# Where Approvals Happen
-
-Pending approvals are reviewed in the Runplane dashboard:
-
-👉 Approvals tab
-
-If your script appears to be waiting, it is likely pending approval.
-
----
-
-# Outcome Codes
-
-Runplane outcomes are surfaced through `ShieldError`.
-
-## Enforcement Outcomes (Expected)
-
-| Code | Meaning |
-|---|---|
-| BLOCKED | Action prevented by policy |
-| DENIED | Action rejected by human |
-
----
-
-## Operational Errors (Unexpected)
-
-| Code | Meaning |
-|---|---|
-| TIMEOUT | Approval process timed out |
-| NETWORK_ERROR | API or network failure |
-| UNKNOWN | Unexpected failure |
-
----
-
-# Fail-Closed Behavior
-
-Default:
-
-```js
-failMode: "closed"
+```typescript
+const shield = new Shield({
+  baseUrl: "https://runplane.ai",
+  apiKey: process.env.RUNPLANE_API_KEY!,
+  
+  // Request timeout (default: 3000ms)
+  timeoutMs: 3000,
+  
+  // Fail mode: "closed" (block on error) or "open" (allow on error)
+  failMode: "closed",
+  
+  // Approval polling timeout (default: 300000ms / 5 minutes)
+  approvalTimeoutMs: 300000,
+  
+  // Initial polling interval (default: 2000ms, exponential backoff applied)
+  approvalPollIntervalMs: 2000,
+});
 ```
 
-Meaning:
+## Approval Flow
 
-If Runplane cannot return a decision, execution is blocked.
+When Runplane returns `REQUIRE_APPROVAL`:
 
-Examples:
-
-- invalid API key
-- network failure
-- approval timeout
-- unreachable Gateway
-
-This is a safety guarantee.
-
----
-
-# Troubleshooting
-
-## Script appears to be waiting
-
-Most likely:
-
-- Decision = `REQUIRE_APPROVAL`
-- Waiting for human approval
-
-Check:
-
-- Runplane Dashboard
-- Approvals tab
-
----
-
-## invalid_key
-
-Possible causes:
-
-- missing API key
-- malformed API key
-- wrong environment
-- expired key
-
----
-
-## Cannot use import statement outside a module
-
-Your project is likely running CommonJS.
-
-Fix one of these:
-
-- Add `"type": "module"` to `package.json`
-- Rename the file to `.mjs`
-- Use the CommonJS example with `require()`
-
----
-
-# API Reference
-
-## guard()
-
-```ts
-guard(actionType, target, context, fn): Promise<T>
+```
+SDK                                   Guard API                              Human
+ |                                       |                                    |
+ |-- POST https://runplane.ai/api/v1/guard -->                                |
+ |<-- { decision: REQUIRE_APPROVAL, approvalId: "..." } --                    |
+ |                                       |                                    |
+ |-- GET https://runplane.ai/api/v1/approvals/{approvalId} (poll) ----------->|
+ |<-- { status: "pending" } -------------|                                    |
+ |                                       |                                    |
+ |          ... (waiting, polling with backoff) ...                           |
+ |                                       |                                    |
+ |                                       |<-- Approve/Deny -------------------|
+ |                                       |                                    |
+ |-- GET https://runplane.ai/api/v1/approvals/{approvalId} (poll) ----------->|
+ |<-- { status: "approved" } ------------|                                    |
+ |                                       |                                    |
+ |-- Execute callback ---------------->                                       |
 ```
 
-Intercepts an action before execution.
+## Architecture
+
+Runplane uses a Gateway-first architecture:
+
+- **Guard API** (`https://runplane.ai/api/v1/guard`) is the primary decision endpoint
+- **Approvals API** (`https://runplane.ai/api/v1/approvals/{approvalId}`) for polling approval status
+- **SDK is optional** - you can call the API directly
+- **The API is the control point** - all decisions happen in the Gateway
+
+All decisions are made server-side via Runplane's Guard API (`https://runplane.ai/api/v1/guard`). The SDK routes execution through the Guard API and enforces the result.
+
+The SDK is a convenience wrapper. If you prefer direct API calls:
+
+```bash
+curl -X POST https://runplane.ai/api/v1/guard \
+  -H "Authorization: Bearer $RUNPLANE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": {
+      "type": "delete_record",
+      "target": "users-database",
+      "context": { "recordId": "user_123" }
+    }
+  }'
+```
+
+## Error Handling
+
+### ShieldError
+
+All SDK errors are thrown as `ShieldError` with a `code` property:
+
+| Code | Meaning |
+|------|---------|
+| `BLOCKED` | Action was blocked by policy |
+| `DENIED` | Human approver denied the action |
+| `TIMEOUT` | Approval polling timed out |
+| `NETWORK_ERROR` | Network or API failure |
+| `UNKNOWN` | Unexpected error |
+
+```typescript
+import { Shield, ShieldError } from "@runplane/runplane-sdk";
+
+try {
+  await shield.guard("action", "target", {}, async () => {
+    // ...
+  });
+} catch (err) {
+  if (err instanceof ShieldError) {
+    switch (err.code) {
+      case "BLOCKED":
+        console.log("Policy blocked this action");
+        break;
+      case "DENIED":
+        console.log("Approver denied:", err.message);
+        break;
+      case "TIMEOUT":
+        console.log("Approval timed out");
+        break;
+    }
+  }
+}
+```
+
+### Fail-Closed Behavior
+
+By default, the SDK uses `failMode: "closed"`:
+
+- Network errors, timeouts and 5xx answers result in `BLOCK`
+- Missing `approvalId` throws an error
+- Approval timeout results in `BLOCK`
+
+`failMode: "open"` (use with caution) lets the action run only when Runplane cannot be reached (network error, timeout, 5xx). It never applies to:
+
+- a refused request (4xx: invalid key, invalid input, quota): always `BLOCK`
+- an approval nobody gave: always `TIMEOUT`
+
+## API Reference
+
+### `guard<T>(actionType, target, context, fn): Promise<T>`
+
+Guard an action before execution.
 
 | Parameter | Type | Description |
-|---|---|---|
-| actionType | string | Canonical action name |
-| target | string | Target system identifier |
-| context | object | Runtime context for policy evaluation |
-| fn | function | Callback to execute if allowed |
+|-----------|------|-------------|
+| `actionType` | `string` | Canonical action name (e.g., `"delete_record"`) |
+| `target` | `string` | Target system identifier |
+| `context` | `Record<string, unknown> \| null` | Additional context for policy evaluation |
+| `fn` | `() => Promise<T>` | Callback to execute if allowed |
 
----
-
-## decide()
+### `decide(req): Promise<DecideResponse>`
 
 Request a decision without executing a callback.
 
-```ts
+```typescript
 const response = await shield.decide({
   actionType: "transfer_funds",
   target: "banking-api",
@@ -474,12 +223,33 @@ const response = await shield.decide({
 });
 
 if (response.decision === "ALLOW") {
-  // proceed
+  // Proceed with action
 }
 ```
 
----
+### `pollApproval(approvalId): Promise<ApprovalPollResponse>`
 
-# Final Principle
+Poll for approval status. Used internally by `guard()`, but available for custom flows.
 
-Runplane must sit in the execution path to guarantee enforcement.
+## What's New in v1.2.0
+
+### Internal Improvements
+
+- SDK now uses `/api/v1/guard` instead of `/api/decide`
+- Approval polling now uses `approvalId` (returned in response)
+- Improved error messages for timeouts and denials
+- SDK is now explicitly a wrapper over the Gateway
+
+### Compatibility
+
+**Fully backward compatible.** No code changes required.
+
+The `guard()` method signature is unchanged. Existing code continues to work.
+
+### Deprecation Notice
+
+The legacy `/api/decide` endpoint is deprecated but remains functional for backward compatibility. New integrations should use `/api/v1/guard` directly or via this SDK.
+
+## License
+
+MIT

@@ -2,6 +2,26 @@
 
 All notable changes to `@runplane/runplane-sdk` will be documented in this file.
 
+## [1.3.1] - 2026-12-16
+
+- Published from the public repository github.com/runplane-ai/runplane-sdk with npm provenance. No code changes from 1.3.0.
+
+## [1.3.0] - 2026-12-16
+
+### Safer fail-open
+
+`failMode: "open"` now means only one thing: when Runplane cannot be reached (network error, timeout, 5xx), the action may run. It no longer turns a refusal or a missing approval into a run.
+
+### Changed
+
+- **A refused request never runs.** A 4xx answer from the Guard API (invalid key, invalid input, quota, idempotency conflict) is treated as BLOCK in every fail mode. Before, with `failMode: "open"`, these ran the action.
+- **An approval nobody gave never runs.** When an approval times out, `guard()` throws `TIMEOUT` in every fail mode. Before, with `failMode: "open"`, the action ran after the timeout.
+- **A refused approval check stops at once.** If polling an approval returns a 4xx (other than 408 or 429), `guard()` throws `UNKNOWN` instead of waiting out the timeout. `ApprovalStatus` gains `"error"`.
+
+### Upgrade notes
+
+No API changes. If you relied on fail-open to run actions after an approval timeout, that action now needs a person to approve it, or a policy that allows it.
+
 ## [1.2.0] - 2026-04-14
 
 ### Gateway-First Architecture Alignment
@@ -75,4 +95,8 @@ If you were calling `/api/decide` directly (bypassing the SDK), update your inte
 - `Shield` class with `guard()` and `decide()` methods
 - Approval polling with exponential backoff
 - Fail-open and fail-closed modes
-- `ShieldError` for typed error handling
+- `ShieldError` for typed error handling## 1.3.1
+
+- Published from this public repository with npm provenance. No code changes from 1.3.0.
+
+

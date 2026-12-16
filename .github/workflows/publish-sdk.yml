@@ -1,0 +1,44 @@
+name: Publish SDK to npm
+
+# Manual only: run from the Actions tab (or `gh workflow run publish-sdk.yml`) after a release is merged.
+# Uses npm trusted publishing (OIDC): no npm token is stored anywhere. On npmjs.com,
+# @runplane/runplane-sdk > Settings > Trusted Publisher must list this repository
+# and the workflow file name publish-sdk.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build, test and pack without publishing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for npm trusted publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # npm 11.5+ is required for trusted publishing
+          registry-url: https://registry.npmjs.org
+      - run: npm --version
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Refuse to republish an existing version
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if npm view "@runplane/runplane-sdk@$V" version >/dev/null 2>&1; then
+            echo "Version $V is already on npm. Bump packages/runplane-sdk/package.json first."; exit 1
+          fi
+          echo "Publishing version $V"
+      - run: npm pack --dry-run
+      - if: ${{ !inputs.dry_run }}
+        run: npm publish --access public --provenance

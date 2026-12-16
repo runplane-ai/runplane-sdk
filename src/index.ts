@@ -1,5 +1,5 @@
 export type Decision = "ALLOW" | "BLOCK" | "REQUIRE_APPROVAL";
-export type ApprovalStatus = "pending" | "approved" | "denied" | "expired";
+export type ApprovalStatus = "pending" | "approved" | "denied" | "expired" | "error";
 
 export type DecideRequest = {
   actionType: string;
@@ -95,6 +95,16 @@ export class Shield {
       const json = await res.json();
 
       if (!res.ok) {
+        // A 4xx means the request itself was refused (bad key, bad input, quota,
+        // conflict): never run the action, whatever the fail mode. Only an
+        // unavailable service (5xx) follows failMode.
+        if (res.status >= 400 && res.status < 500) {
+          return {
+            decision: "BLOCK",
+            reason: `Request refused (${res.status}): ${json.error ?? res.statusText}`,
+            requestId: req.requestId ?? crypto.randomUUID(),
+          };
+        }
         return this.handleFail(`API error: ${json.error ?? res.statusText}`, req);
       }
 
@@ -134,6 +144,11 @@ export class Shield {
         });
 
         if (!res.ok) {
+          // A refused poll (unknown approval, bad key) will not turn into an
+          // approval by waiting: stop. Rate limits and server errors are retried.
+          if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
+            return { status: "error", comment: `Approval status refused (${res.status})` };
+          }
           await this.sleep(interval);
           interval = Math.min(interval * 2, maxInterval);
           continue;
@@ -214,12 +229,18 @@ export class Shield {
 
         case "expired":
         case "pending":
-          if (this.failMode === "open") {
-            return fn();
-          }
+          // Nobody approved in time. Fail-open covers an unreachable service,
+          // never an approval that no person gave: the action does not run.
           throw new ShieldError(
-            `Approval timed out after ${this.approvalTimeoutMs / 1000} seconds. No decision was made within the timeout window. Action blocked due to fail-closed configuration.`,
+            `Approval timed out after ${this.approvalTimeoutMs / 1000} seconds. No decision was made within the timeout window, so the action was not run.`,
             "TIMEOUT",
+            response.requestId
+          );
+
+        case "error":
+          throw new ShieldError(
+            `Approval could not be checked: ${approval.comment || "refused"}. The action was not run.`,
+            "UNKNOWN",
             response.requestId
           );
 

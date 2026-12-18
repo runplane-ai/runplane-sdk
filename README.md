@@ -12,6 +12,13 @@ npx @runplane/runplane-sdk demo
 
 A support agent works through three tickets: a $50 refund runs, an $800 refund waits for a person, and a $15,000 transfer to a new account is blocked. No sign-up, and nothing real is refunded or sent. Set `RUNPLANE_API_KEY` to run it against your own account, where the $800 refund waits for your approval in the dashboard or Slack.
 
+Two more scenarios:
+
+```bash
+npx @runplane/runplane-sdk demo production   # restart runs, deploy waits, TRUNCATE users is blocked
+npx @runplane/runplane-sdk demo accounts     # reply runs, password reset waits, export of all customers is blocked
+```
+
 ## Core Concept
 
 Runplane does not execute actions. Runplane decides whether actions are allowed to execute.

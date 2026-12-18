@@ -1,6 +1,6 @@
 {
   "name": "@runplane/runplane-sdk",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Runplane SDK - Control AI agent execution before it runs. Thin wrapper over the Guard API.",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

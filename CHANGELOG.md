@@ -2,6 +2,16 @@
 
 All notable changes to `@runplane/runplane-sdk` will be documented in this file.
 
+## [1.5.0] - 2026-12-18
+
+### Added
+
+- `npx @runplane/runplane-sdk demo production`: an on-call agent restarts a service (runs), deploys to production (waits for a person) and tries to truncate the users table (blocked).
+- `npx @runplane/runplane-sdk demo accounts`: a support agent replies to a customer (runs), resets a password (waits) and tries to export every customer (blocked).
+- `demo` with no argument (or `demo money`) is unchanged.
+
+No changes to the SDK API.
+
 ## [1.4.0] - 2026-12-18
 
 ### Added

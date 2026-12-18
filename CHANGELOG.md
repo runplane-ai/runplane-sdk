@@ -2,6 +2,14 @@
 
 All notable changes to `@runplane/runplane-sdk` will be documented in this file.
 
+## [1.4.0] - 2026-12-18
+
+### Added
+
+- `npx @runplane/runplane-sdk demo`: a support agent works through three tickets ($50 refund, $800 refund, a $15,000 transfer to a new account) and shows what Runplane allows, holds for approval and blocks. Without an API key it uses the public playground (dry run, no sign-up). With `RUNPLANE_API_KEY` it uses your account, and a held action waits until you approve or deny it. Nothing real is refunded or sent.
+
+No changes to the SDK API.
+
 ## [1.3.1] - 2026-12-16
 
 - Published from the public repository github.com/runplane-ai/runplane-sdk with npm provenance. No code changes from 1.3.0.

@@ -1,8 +1,15 @@
 # @runplane/runplane-sdk
 
-Runplane SDK is the easiest way to use Runplane Guard from code.
+**Approve or block an AI agent's actions before they run.** Before a refund, a delete or a deploy, your agent asks Runplane. A policy looks at the action and its arguments (amount, target, environment, recipient) and answers `ALLOW`, `BLOCK` or `REQUIRE_APPROVAL`.
 
-Runplane Guard controls execution before actions run. The SDK is a thin wrapper over the Guard API. The decision system runs in the Gateway.
+- **Limits across actions:** hold refunds once an agent passes $2,000 a day, not only when one refund is large
+- **Human approval** in Slack or the dashboard, for the few actions that need it
+- **Shadow mode:** connect an agent, block nothing, and see what your rules would have stopped
+- **Works without this SDK:** [REST API](https://runplane.ai/api-reference) from any language, or the [MCP gateway](#mcp-gateway)
+
+This SDK is a thin TypeScript wrapper over the Guard API. Decisions are made by the hosted Runplane service.
+
+[Playground, no sign-up](https://runplane.ai/playground) · [How to control AI agents](https://runplane.ai/ai-agent-control) · [Policy packs](https://github.com/runplane-ai/runplane-sdk/tree/main/policies)
 
 ## Try it in 30 seconds
 
@@ -31,7 +38,7 @@ Every action is stopped and must receive a decision before it runs:
 | `BLOCK` | Execution is stopped |
 | `REQUIRE_APPROVAL` | Execution is paused until a human approves or denies |
 
-No action executes without passing through Runplane.
+Runplane decides on the actions you send it. Keep raw credentials away from the agent, so it cannot call the API around the check.
 
 ## Installation
 
@@ -161,6 +168,30 @@ curl -X POST https://runplane.ai/api/v1/guard \
     }
   }'
 ```
+
+## MCP Gateway
+
+If your agent uses remote MCP servers, no code is needed. Point the client at the gateway, with the real server in `upstream`:
+
+```json
+{
+  "mcpServers": {
+    "github-guarded": {
+      "url": "https://runplane.ai/api/mcp?upstream=https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${RUNPLANE_AGENT_KEY}",
+        "X-Upstream-Authorization": "Bearer ${GITHUB_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+Every `tools/call` is checked before it reaches the server. The upstream must use https on a public hostname; local stdio servers are not supported. [Setup guide](https://runplane.ai/sdk-integrations/mcp)
+
+## Policy Packs
+
+[`policies/`](https://github.com/runplane-ai/runplane-sdk/tree/main/policies) holds ready-made rules for payments, production changes and customer support, as plain JSON you can copy and change.
 
 ## Error Handling
 

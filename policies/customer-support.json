@@ -1,0 +1,167 @@
+{
+  "default": "ALLOW",
+  "rules": [
+    {
+      "effect": "BLOCK",
+      "conditions": {
+        "actionType": [
+          "export_data",
+          "bulk_update",
+          "bulk_delete",
+          "broadcast",
+          "impersonate"
+        ],
+        "environmentIn": [
+          "prod"
+        ]
+      },
+      "reason": "A support agent never exports data, changes records in bulk, broadcasts or acts as a customer"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "reset_password",
+          "delete_user",
+          "modify_role",
+          "grant_access",
+          "generate_api_key"
+        ],
+        "environmentIn": [
+          "prod"
+        ]
+      },
+      "reason": "Account access changes need a person (a common account-takeover path)"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "refund"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "payloadAmountGte": 200
+      },
+      "reason": "Refunds of $200 or more need a person"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "refund"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "limit": {
+          "windowMinutes": 1440,
+          "maxAmount": 1000,
+          "scope": "agent"
+        }
+      },
+      "reason": "This agent would pass $1,000 of refunds today"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "apply_discount",
+          "update_pricing"
+        ],
+        "environmentIn": [
+          "prod"
+        ]
+      },
+      "reason": "Discounts and price changes need a person"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "cancel_subscription",
+          "delete_record"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "limit": {
+          "windowMinutes": 60,
+          "maxCount": 10,
+          "scope": "agent"
+        }
+      },
+      "reason": "More than 10 cancellations or deletes in an hour looks like a loop"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "send_email",
+          "send_sms",
+          "send_notification"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "limit": {
+          "windowMinutes": 60,
+          "maxCount": 50,
+          "scope": "agent"
+        }
+      },
+      "reason": "More than 50 customer messages in an hour looks like a loop or a mass mailing"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "read_pii"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "limit": {
+          "windowMinutes": 60,
+          "maxCount": 100,
+          "scope": "agent"
+        }
+      },
+      "reason": "More than 100 customer records in an hour looks like data collection, not support"
+    },
+    {
+      "effect": "ALLOW",
+      "conditions": {
+        "actionType": [
+          "read_pii",
+          "read_data",
+          "search",
+          "create_record",
+          "update_record",
+          "send_email",
+          "send_sms",
+          "send_notification",
+          "cancel_subscription"
+        ],
+        "environmentIn": [
+          "prod"
+        ]
+      },
+      "reason": "Routine support action, within this agent's limits"
+    },
+    {
+      "effect": "ALLOW",
+      "conditions": {
+        "actionType": [
+          "refund"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "payloadAmountLt": 200
+      },
+      "reason": "Refund under $200, within today's limit"
+    }
+  ]
+}

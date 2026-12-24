@@ -1,0 +1,108 @@
+{
+  "default": "ALLOW",
+  "rules": [
+    {
+      "effect": "BLOCK",
+      "conditions": {
+        "actionType": [
+          "truncate",
+          "bulk_delete"
+        ],
+        "environmentIn": [
+          "prod"
+        ]
+      },
+      "reason": "Wiping or mass-deleting production data is never done by an agent"
+    },
+    {
+      "effect": "BLOCK",
+      "conditions": {
+        "actionType": [
+          "impersonate"
+        ],
+        "environmentIn": [
+          "prod"
+        ]
+      },
+      "reason": "Agents never act as a production user"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "delete_record"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "limit": {
+          "windowMinutes": 60,
+          "maxCount": 10,
+          "scope": "agent"
+        }
+      },
+      "reason": "More than 10 production deletes in an hour need a person"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "deploy",
+          "run_migration",
+          "restore",
+          "modify_config",
+          "bulk_update"
+        ],
+        "environmentIn": [
+          "prod"
+        ]
+      },
+      "reason": "Production changes need a person"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "execute_command"
+        ],
+        "environmentIn": [
+          "prod"
+        ]
+      },
+      "reason": "Shell commands in production need a person"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "delete_user",
+          "grant_access",
+          "modify_role",
+          "generate_api_key"
+        ],
+        "environmentIn": [
+          "prod"
+        ]
+      },
+      "reason": "Access changes in production need a person"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "restart_service",
+          "scale_resources"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "limit": {
+          "windowMinutes": 60,
+          "maxCount": 5,
+          "scope": "agent"
+        }
+      },
+      "reason": "More than 5 restarts or scaling changes in an hour looks like a loop"
+    }
+  ]
+}

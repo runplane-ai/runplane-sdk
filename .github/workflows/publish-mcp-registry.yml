@@ -1,0 +1,29 @@
+name: Publish gateway to the MCP Registry
+
+# Manual only. Publishes server.json to registry.modelcontextprotocol.io with
+# GitHub OIDC, so no token is stored. A published version cannot be changed:
+# bump "version" in server.json first.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Validate without publishing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mcp-publisher
+        run: curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+      - run: ./mcp-publisher validate
+      - if: ${{ !inputs.dry_run }}
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

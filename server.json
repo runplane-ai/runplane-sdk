@@ -1,0 +1,35 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.runplane-ai/gateway",
+  "title": "Runplane MCP Gateway",
+  "description": "Put it in front of any remote MCP server: each tool call is allowed, blocked or held for approval.",
+  "version": "1.0.0",
+  "websiteUrl": "https://runplane.ai/sdk-integrations/mcp",
+  "repository": { "url": "https://github.com/runplane-ai/runplane-sdk", "source": "github" },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://runplane.ai/api/mcp?upstream={upstream}",
+      "variables": {
+        "upstream": {
+          "description": "The https URL of the MCP server to protect, for example https://mcp.deepwiki.com/mcp",
+          "isRequired": true
+        }
+      },
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Your Runplane agent key, as: Bearer <key>. Free 30-day developer trial at runplane.ai",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "X-Upstream-Authorization",
+          "description": "The protected server's own credential, if it needs one, as: Bearer <token>. Forwarded per request, not stored",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

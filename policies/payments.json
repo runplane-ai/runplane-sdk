@@ -1,0 +1,155 @@
+{
+  "default": "ALLOW",
+  "rules": [
+    {
+      "effect": "BLOCK",
+      "conditions": {
+        "actionType": [
+          "transfer_funds",
+          "process_payment"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "payloadAmountGte": 10000
+      },
+      "reason": "Payments of $10,000 or more are never sent by an agent"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "transfer_funds",
+          "process_payment"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "newRecipientField": "recipient"
+      },
+      "reason": "First payment to this recipient (or no recipient given) needs a person"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "transfer_funds",
+          "process_payment"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "payloadAmountGte": 1000
+      },
+      "reason": "Payments of $1,000 or more need a person"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "refund"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "payloadAmountGte": 500
+      },
+      "reason": "Refunds of $500 or more need a person"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "refund"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "limit": {
+          "windowMinutes": 1440,
+          "maxAmount": 2000,
+          "scope": "agent"
+        }
+      },
+      "reason": "This agent would pass $2,000 of refunds today"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "transfer_funds",
+          "process_payment"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "limit": {
+          "windowMinutes": 1440,
+          "maxAmount": 5000,
+          "scope": "agent"
+        }
+      },
+      "reason": "This agent would pass $5,000 of payments today"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "transfer_funds",
+          "process_payment",
+          "refund"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "limit": {
+          "windowMinutes": 60,
+          "maxCount": 20,
+          "scope": "agent"
+        }
+      },
+      "reason": "More than 20 money movements in an hour looks like a loop"
+    },
+    {
+      "effect": "REQUIRE_APPROVAL",
+      "conditions": {
+        "actionType": [
+          "update_pricing",
+          "apply_discount",
+          "cancel_subscription"
+        ],
+        "environmentIn": [
+          "prod"
+        ]
+      },
+      "reason": "Changes to what customers pay need a person"
+    },
+    {
+      "effect": "ALLOW",
+      "conditions": {
+        "actionType": [
+          "transfer_funds",
+          "process_payment"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "payloadAmountLt": 1000
+      },
+      "reason": "Payment under $1,000 to a known recipient, within today's limits"
+    },
+    {
+      "effect": "ALLOW",
+      "conditions": {
+        "actionType": [
+          "refund"
+        ],
+        "environmentIn": [
+          "prod"
+        ],
+        "payloadAmountLt": 500
+      },
+      "reason": "Refund under $500, within today's limits"
+    }
+  ]
+}

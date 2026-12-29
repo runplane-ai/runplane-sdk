@@ -171,12 +171,17 @@ curl -X POST https://runplane.ai/api/v1/guard \
 
 ## MCP Gateway
 
-If your agent uses remote MCP servers, no code is needed. Point the client at the gateway, with the real server in `upstream`:
+If your agent uses remote MCP servers, no code is needed.
+
+1. On the agent's page in the dashboard, add the server's exact URL under **Allowed MCP servers**. The gateway refuses every other server, and an agent with an empty list cannot use it.
+2. Under **Connect Tools**, import the server's tools. Unknown tools are blocked by default.
+3. Point the client at the gateway, with the same server URL in `upstream`:
 
 ```json
 {
   "mcpServers": {
     "github-guarded": {
+      "type": "http",
       "url": "https://runplane.ai/api/mcp?upstream=https://api.githubcopilot.com/mcp/",
       "headers": {
         "Authorization": "Bearer ${RUNPLANE_AGENT_KEY}",
